@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+
+<!-- ═══ iOS PWA ═══ -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="محفظتي">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#060f1e">
+
+<!-- Splash screen colors for iPhone models -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<title>محفظتي | تداول</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+<style>
+/* ══ RESET & BASE ══════════════════════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+:root{
+  --navy:#060f1e; --card:#0d1f3c; --card2:#0f2644;
+  --blue:#2E75B6;  --blue2:#60A5FA;
+  --gold:#F4B942;  --gold2:#ffd166;
+  --text:#e8f0ff;  --sub:#8bacc8;  --mute:#607a9a;
+  --pos:#4ADE80;   --neg:#F87171;
+  --pos-bg:rgba(74,222,128,.12); --neg-bg:rgba(248,113,113,.12);
+  --sab:env(safe-area-inset-bottom); --sat:env(safe-area-inset-top);
+}
+html,body{height:100%;background:var(--navy);font-family:'Tajawal',sans-serif;color:var(--text);overflow:hidden;direction:rtl}
+body{display:flex;flex-direction:column;position:fixed;width:100%;height:100%}
+button,input{font-family:'Tajawal',sans-serif}
+::-webkit-scrollbar{display:none}
+
+/* ══ LAYOUT ════════════════════════════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100%;width:100%}
+#header{
+  background:rgba(6,15,30,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  padding:calc(var(--sat) + 12px) 18px 12px;
+  border-bottom:1px solid rgba(46,117,182,.18);
+  position:relative;z-index:100;flex-shrink:0;
+}
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 0}
+#nav{
+  background:rgba(6,15,30,.97);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-top:1px solid rgba(46,117,182,.22);
+  display:flex;padding-bottom:var(--sab);flex-shrink:0;z-index:100;
+}
+.tab-content{display:none;padding-bottom:80px}
+.tab-content.active{display:block;animation:fadeUp .28s ease}
+
+/* ══ HEADER ════════════════════════════════════════════════════════════════ */
+.hdr-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.hdr-title{font-size:20px;font-weight:900;line-height:1.1}
+.hdr-sub{color:var(--mute);font-size:11px;margin-top:1px}
+.refresh-btn{
+  background:rgba(46,117,182,.18);border:1px solid rgba(46,117,182,.4);
+  border-radius:12px;padding:8px 14px;color:var(--blue2);font-size:12px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s;
+}
+.refresh-btn:active{transform:scale(.95);background:rgba(46,117,182,.3)}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-live{background:var(--pos);box-shadow:0 0 6px var(--pos)}
+.dot-loading{background:var(--blue2);animation:pulse 1s infinite}
+.dot-err{background:var(--neg)}
+.badge-live{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);color:var(--pos)}
+.badge-loading{background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.3);color:var(--blue2)}
+.badge-err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:var(--neg)}
+.badge{border-radius:10px;padding:4px 10px}
+
+/* ══ BOTTOM NAV ════════════════════════════════════════════════════════════ */
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:10px 0 12px;background:transparent;border:none;cursor:pointer;position:relative;
+  transition:all .15s;
+}
+.nav-btn.active::before{
+  content:'';position:absolute;top:0;left:20%;right:20%;height:2px;
+  background:var(--blue);border-radius:0 0 3px 3px;
+}
+.nav-icon{font-size:21px;line-height:1.2;transition:all .15s}
+.nav-btn:not(.active) .nav-icon{filter:grayscale(60%);opacity:.5}
+.nav-label{font-size:10px;margin-top:2px;font-weight:700;transition:color .15s}
+.nav-btn.active .nav-label{color:var(--blue2)}
+.nav-btn:not(.active) .nav-label{color:var(--mute)}
+.nav-btn:active{opacity:.7}
+
+/* ══ CARDS & CONTAINERS ════════════════════════════════════════════════════ */
+.card{
+  background:linear-gradient(135deg,var(--card2),#0a1c35);
+  border:1px solid rgba(46,117,182,.22);border-radius:18px;
+  padding:16px;margin-bottom:12px;
+}
+.card-hero{
+  background:linear-gradient(145deg,#1a3a6c,#0d1f3c,#0a2a1e);
+  border:1px solid rgba(244,185,66,.2);border-radius:22px;
+  padding:22px 18px;margin-bottom:14px;
+  box-shadow:0 0 40px rgba(244,185,66,.06);overflow:hidden;position:relative;
+}
+.card-hero::before{
+  content:'';position:absolute;top:-50px;right:-50px;width:160px;height:160px;
+  border-radius:50%;background:rgba(244,185,66,.04);border:1px solid rgba(244,185,66,.1);
+}
+.kpi-row{display:flex;gap:10px;margin-bottom:10px}
+.kpi-card{flex:1;border-radius:16px;padding:13px 14px}
+
+/* ══ STOCK CARD ═════════════════════════════════════════════════════════════ */
+.stock-card{
+  background:linear-gradient(135deg,var(--card2),#0a1c35);
+  border:1px solid rgba(46,117,182,.2);border-radius:16px;
+  padding:14px 15px;margin-bottom:10px;cursor:pointer;transition:all .2s;
+}
+.stock-card.open{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 8px 24px rgba(0,0,0,.4)}
+.stock-card:active{transform:scale(.99)}
+.stock-top{display:flex;justify-content:space-between;align-items:center}
+.stock-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.stock-info{margin-right:10px}
+.stock-name{font-size:14px;font-weight:700;color:var(--text)}
+.stock-sector{font-size:11px;color:var(--mute)}
+.stock-price{font-size:17px;font-weight:800;direction:ltr;text-align:left}
+.change-badge{font-size:12px;font-weight:700;border-radius:7px;padding:2px 8px;direction:ltr;display:inline-block;margin-top:2px}
+.mini-bar{width:100%;height:4px;background:#0a1829;border-radius:3px;overflow:hidden;margin-top:10px}
+.mini-bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.stock-details{
+  margin-top:13px;padding-top:13px;
+  border-top:1px solid rgba(46,117,182,.18);
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  animation:fadeUp .2s ease;
+}
+.detail-item{background:#0d1f3c;border-radius:10px;padding:9px 11px}
+.detail-label{color:var(--mute);font-size:10px;margin-bottom:3px}
+.detail-val{color:var(--text);font-size:13px;font-weight:700}
+
+/* ══ SECTOR CARD ═══════════════════════════════════════════════════════════ */
+.sector-card{
+  background:linear-gradient(135deg,var(--card2),#0a1c35);
+  border-radius:14px;padding:13px 15px;margin-bottom:9px;
+}
+.sector-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sector-dot{width:10px;height:10px;border-radius:3px;margin-left:8px;flex-shrink:0}
+.sector-sub{display:flex;gap:7px}
+.sector-sub-item{flex:1;background:#0a1829;border-radius:8px;padding:6px 8px;text-align:center}
+.sub-lbl{color:var(--mute);font-size:9px}
+.sub-val{color:#d0e4ff;font-size:11px;font-weight:700;margin-top:2px}
+
+/* ══ RANKING ═══════════════════════════════════════════════════════════════ */
+.rank-card{
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(135deg,var(--card2),#0a1c35);
+  border:1px solid rgba(46,117,182,.18);border-radius:14px;
+  padding:12px 15px;margin-bottom:8px;
+}
+.rank-num{width:32px;text-align:center;flex-shrink:0}
+.rank-score{border-radius:9px;padding:2px 10px;font-size:14px;font-weight:900;direction:ltr}
+
+/* ══ DONUT ══════════════════════════════════════════════════════════════════ */
+#donut-wrap{display:flex;justify-content:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--sub)}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* ══ FILTERS ═══════════════════════════════════════════════════════════════ */
+.sort-row{display:flex;gap:8px;margin-bottom:13px}
+.sort-btn{flex:1;padding:8px 0;border-radius:10px;border:none;cursor:pointer;font-size:12px;font-weight:700;transition:all .2s}
+.sort-btn.active{background:var(--blue);color:#fff}
+.sort-btn:not(.active){background:#0f2644;color:var(--mute)}
+.filter-scroll{overflow-x:auto;margin-bottom:13px;padding-bottom:4px}
+.filter-row{display:flex;gap:8px;width:max-content}
+.filter-btn{padding:5px 13px;border-radius:20px;border:1px solid transparent;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;transition:all .2s}
+
+/* ══ API KEY SETUP ══════════════════════════════════════════════════════════ */
+#setup-screen{
+  display:none;position:fixed;inset:0;background:#060f1e;
+  z-index:999;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;
+}
+#setup-screen.show{display:flex}
+.setup-card{background:linear-gradient(135deg,#0f2644,#0a1c35);border:1px solid rgba(244,185,66,.2);border-radius:24px;padding:28px 22px;width:100%;max-width:380px}
+.setup-logo{font-size:52px;text-align:center;margin-bottom:16px}
+.setup-title{font-size:22px;font-weight:900;text-align:center;margin-bottom:6px}
+.setup-sub{color:var(--mute);font-size:13px;text-align:center;margin-bottom:24px;line-height:1.6}
+.setup-input{
+  width:100%;background:#0a1829;border:1.5px solid rgba(46,117,182,.4);
+  border-radius:12px;padding:14px 16px;color:var(--text);font-size:14px;
+  font-family:'Tajawal',sans-serif;direction:ltr;margin-bottom:14px;
+  outline:none;transition:border-color .2s;
+}
+.setup-input:focus{border-color:var(--blue2)}
+.setup-input::placeholder{color:var(--mute)}
+.setup-btn{
+  width:100%;background:linear-gradient(135deg,var(--blue),#1a4a8a);
+  border:none;border-radius:14px;padding:16px;color:#fff;font-size:16px;
+  font-weight:700;font-family:'Tajawal',sans-serif;cursor:pointer;
+  transition:all .2s;margin-bottom:10px;
+}
+.setup-btn:active{transform:scale(.98)}
+.setup-hint{color:var(--mute);font-size:11px;text-align:center;line-height:1.6}
+.setup-hint a{color:var(--blue2)}
+
+/* ══ SKELETONS ══════════════════════════════════════════════════════════════ */
+.skel{background:linear-gradient(90deg,#0f2644,#1a3a6c,#0f2644);background-size:200%;border-radius:6px;animation:shimmer 1.5s infinite}
+
+/* ══ UTIL ═══════════════════════════════════════════════════════════════════ */
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.pos-bg{background:var(--pos-bg)} .neg-bg{background:var(--neg-bg)}
+.flex{display:flex} .flex-col{flex-direction:column}
+.between{justify-content:space-between} .center{align-items:center}
+.t-left{text-align:left} .t-center{text-align:center}
+.ltr{direction:ltr}
+.spin{animation:spinR 1s linear infinite;display:inline-block}
+.section-title{font-size:14px;font-weight:700;color:#c8daf0;margin-bottom:13px}
+.error-bar{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);border-radius:8px;padding:7px 12px;margin-top:8px;font-size:10px;color:var(--neg);line-height:1.5}
+
+/* ══ KEYFRAMES ══════════════════════════════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spinR{to{transform:rotate(360deg)}}
+@keyframes popIn{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SETUP SCREEN ══════════════════════════════ -->
+<div id="setup-screen">
+  <div class="setup-card" style="animation:popIn .35s ease">
+    <div class="setup-logo">📊</div>
+    <div class="setup-title">محفظتي</div>
+    <div class="setup-sub">أدخل مفتاح Anthropic API لتفعيل الأسعار المباشرة من سوق تداول السعودي</div>
+    <input type="password" id="api-key-input" class="setup-input" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+    <button class="setup-btn" onclick="saveApiKey()">🚀 ابدأ التطبيق</button>
+    <p class="setup-hint">
+      احصل على مفتاحك من <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+      يُحفظ على جهازك فقط ولا يُرسل لأي جهة
+    </p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ MAIN APP ══════════════════════════════════ -->
+<div id="app" style="display:none">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="hdr-row">
+      <div>
+        <div class="hdr-title">محفظتي 📊</div>
+        <div class="hdr-sub" id="hdr-sub">16 سهم • تداول السعودي</div>
+      </div>
+      <button class="refresh-btn" onclick="refresh()" id="refresh-btn">
+        <span id="refresh-icon">🔄</span>
+        <span id="refresh-lbl">تحديث</span>
+      </button>
+    </div>
+    <div class="live-badge">
+      <div class="dot dot-loading badge badge-loading" id="badge">
+        <span class="dot" id="badge-dot" style="display:inline-block"></span>
+        <span id="badge-text">جاري التحديث...</span>
+      </div>
+    </div>
+    <div id="error-bar" style="display:none" class="error-bar"></div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+    <div id="tab-overview" class="tab-content active"></div>
+    <div id="tab-stocks"   class="tab-content"></div>
+    <div id="tab-sectors"  class="tab-content"></div>
+    <div id="tab-rankings" class="tab-content"></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="switchTab('overview',this)">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">نظرة عامة</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('stocks',this)">
+      <span class="nav-icon">📈</span>
+      <span class="nav-label">الأسهم</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('sectors',this)">
+      <span class="nav-icon">🏭</span>
+      <span class="nav-label">القطاعات</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('rankings',this)">
+      <span class="nav-icon">🏆</span>
+      <span class="nav-label">الترتيب</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ══ DATA ════════════════════════════════════════════════════════════════════
+const STOCKS_META = [
+  {sector:"الاسمنت",        name:"أسمنت الجنوب", sym:"3050",shares:5748, avgCost:35.6387},
+  {sector:"التجزئة",        name:"اكسترا",        sym:"4003",shares:1500, avgCost:85.06},
+  {sector:"الاتصالات",      name:"اس تي سي",      sym:"7010",shares:2530, avgCost:39.8876},
+  {sector:"البتروكيماويات", name:"ينساب",         sym:"2290",shares:2300, avgCost:39.9338},
+  {sector:"البتروكيماويات", name:"المتقدمة",      sym:"2330",shares:3000, avgCost:36.854},
+  {sector:"الرعاية الصحية",name:"الحبيب",         sym:"4013",shares:300,  avgCost:258.0977},
+  {sector:"اللوجستية",     name:"سال",            sym:"4263",shares:500,  avgCost:161.34},
+  {sector:"التقنية",        name:"سلوشنز",        sym:"7202",shares:500,  avgCost:239.5902},
+  {sector:"البنوك",         name:"الإنماء",       sym:"1150",shares:9708, avgCost:22.96},
+  {sector:"الأغذية",        name:"أسواق العثيم",  sym:"4001",shares:8476, avgCost:8.6156},
+  {sector:"التقنية",        name:"توبي",          sym:"7204",shares:5000, avgCost:13.8179},
+  {sector:"الطاقة",         name:"أرامكو",        sym:"2222",shares:2375, avgCost:26.9544},
+  {sector:"البتروكيماويات", name:"سابك",          sym:"2010",shares:1000, avgCost:66.312},
+  {sector:"الرعاية الصحية",name:"الحمادي",        sym:"4007",shares:2720, avgCost:38.185},
+  {sector:"التعدين",        name:"معادن",         sym:"1211",shares:101,  avgCost:72.9834},
+  {sector:"التقنية",        name:"علم",           sym:"7203",shares:50,   avgCost:619.7142},
+];
+const CASH=18.76, ACTUAL_COST=1_400_000;
+const COLORS={
+  "الاسمنت":"#60A5FA","التجزئة":"#34D399","الاتصالات":"#A78BFA",
+  "البتروكيماويات":"#F59E0B","الرعاية الصحية":"#EC4899","التقنية":"#06B6D4",
+  "البنوك":"#10B981","الأغذية":"#F97316","الطاقة":"#EF4444",
+  "اللوجستية":"#8B5CF6","التعدين":"#6366F1",
+};
+
+// ══ STATE ════════════════════════════════════════════════════════════════════
+let apiKey = localStorage.getItem('portfolio_api_key')||'';
+let prices  = Object.fromEntries(STOCKS_META.map(s=>[s.sym,s.avgCost]));
+let loading = true;
+let currentSort  = 'change';
+let currentFilter= 'الكل';
+let openStocks   = new Set();
+let currentTab   = 'overview';
+
+// ══ HELPERS ══════════════════════════════════════════════════════════════════
+const fmt  = (n,d=2)=>(+n).toLocaleString('ar-SA',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct  = n=>(n>=0?'+':'')+(n*100).toFixed(2)+'%';
+const pctC = n=>n>=0?'var(--pos)':'var(--neg)';
+const pctBg= n=>n>=0?'var(--pos-bg)':'var(--neg-bg)';
+const pfmt = (p,n)=>{const c=pctC(n);return `<span style="color:${c}">${p}</span>`};
+
+function calc(){
+  const e=STOCKS_META.map(s=>{
+    const p=prices[s.sym]??s.avgCost;
+    const tc=s.shares*s.avgCost, mv=s.shares*p, ch=(p-s.avgCost)/s.avgCost;
+    return{...s,price:p,totalCost:tc,mktVal:mv,change:ch};
+  });
+  const tc=e.reduce((a,s)=>a+s.totalCost,0);
+  const tm=e.reduce((a,s)=>a+s.mktVal,0);
+  const pm=tm+CASH,pc=tc+CASH;
+  const ww=e.map(s=>({...s,costWt:s.totalCost/tc,mktWt:s.mktVal/tm}));
+  const ps=[...ww].sort((a,b)=>a.change-b.change);
+  const cs=[...ww].sort((a,b)=>a.costWt-b.costWt);
+  const wr=ww.map(s=>{
+    const pr=ps.findIndex(x=>x.sym===s.sym)+1;
+    const cr=cs.findIndex(x=>x.sym===s.sym)+1;
+    return{...s,priceRank:pr,costRank:cr,rec:0.4*pr+0.6*cr};
+  });
+  const secs=[...new Set(STOCKS_META.map(s=>s.sector))].map(name=>{
+    const ss=wr.filter(s=>s.sector===name);
+    const sc=ss.reduce((a,s)=>a+s.totalCost,0);
+    const sm=ss.reduce((a,s)=>a+s.mktVal,0);
+    return{name,costWt:sc/tc,mktWt:sm/tm,pl:(sm-sc)/sc,totalCost:sc,mktVal:sm};
+  });
+  return{stocks:wr,sectors:secs,totalCost:tc,totalMkt:tm,portfMkt:pm,portfCost:pc,
+         growthCost:(pc-ACTUAL_COST)/ACTUAL_COST,growthMkt:(pm-ACTUAL_COST)/ACTUAL_COST};
+}
+
+// ══ API KEY SETUP ══════════════════════════════════════════════════════════
+function saveApiKey(){
+  const k=document.getElementById('api-key-input').value.trim();
+  if(!k.startsWith('sk-')){alert('المفتاح غير صحيح — يجب أن يبدأ بـ sk-');return;}
+  apiKey=k;
+  localStorage.setItem('portfolio_api_key',k);
+  document.getElementById('setup-screen').classList.remove('show');
+  document.getElementById('app').style.display='flex';
+  init();
+}
+
+function skipSetup(){
+  document.getElementById('setup-screen').classList.remove('show');
+  document.getElementById('app').style.display='flex';
+  init(false);
+}
+
+// ══ LIVE PRICES ════════════════════════════════════════════════════════════
+async function fetchPrices(){
+  if(!apiKey) return;
+  const syms=STOCKS_META.map(s=>s.sym).join(', ');
+  const names=STOCKS_META.map(s=>`${s.sym}=${s.name}`).join(', ');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',max_tokens:1000,
+      system:`أنت مساعد بيانات مالية. أعد JSON فقط بدون أي نص، مثال: {"3050":21.31,"4003":80.00}`,
+      messages:[{role:'user',content:`ابحث عن الأسعار الحالية لهذه الأسهم في بورصة تداول السعودية:\nالرموز: ${syms}\nالأسماء: ${names}\nأعد JSON فقط: {"رمز":سعر} للأسهم الـ16.`}],
+      tools:[{type:'web_search_20250305',name:'web_search'}]
+    })
+  });
+  if(!res.ok) throw new Error(`خطأ ${res.status}`);
+  const data=await res.json();
+  const txt=data.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  const m=txt.match(/\{[\s\S]*?\}/);
+  if(!m) throw new Error('لم يُعثر على بيانات أسعار');
+  const p=JSON.parse(m[0]);
+  if(Object.keys(p).length<5) throw new Error('بيانات غير كاملة');
+  return p;
+}
+
+async function refresh(){
+  if(loading) return;
+  loading=true;
+  setBadge('loading');
+  document.getElementById('refresh-icon').className='spin';
+  document.getElementById('refresh-lbl').textContent='جاري...';
+  document.getElementById('error-bar').style.display='none';
+  try{
+    const p=await fetchPrices();
+    if(p){prices={...prices,...p};}
+    const now=new Date();
+    const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    setBadge('live',`محدّث ${t}`);
+  }catch(e){
+    setBadge('err');
+    const eb=document.getElementById('error-bar');
+    eb.textContent=`⚠️ ${e.message} — يتم عرض آخر بيانات متاحة`;
+    eb.style.display='block';
+  }finally{
+    loading=false;
+    document.getElementById('refresh-icon').className='';
+    document.getElementById('refresh-icon').textContent='🔄';
+    document.getElementById('refresh-lbl').textContent='تحديث';
+    renderAll();
+  }
+}
+
+function setBadge(state,txt){
+  const b=document.getElementById('badge');
+  const d=document.getElementById('badge-dot');
+  const t=document.getElementById('badge-text');
+  b.className='live-badge badge '+{live:'badge-live',loading:'badge-loading',err:'badge-err'}[state];
+  d.className='dot '+{live:'dot-live',loading:'dot-loading',err:'dot-err'}[state];
+  t.textContent=txt||(state==='live'?'مباشر':state==='loading'?'جاري التحديث...':'خطأ في التحديث');
+}
+
+// ══ RENDER ═════════════════════════════════════════════════════════════════
+function renderAll(){
+  const d=calc();
+  renderOverview(d);
+  renderStocks(d);
+  renderSectors(d);
+  renderRankings(d);
+}
+
+// ── DONUT SVG ──────────────────────────────────────────────────────────────
+function donutSVG(sectors){
+  const r=70,cx=90,cy=90,sw=22,c=2*Math.PI*r;
+  let off=0, slices='';
+  sectors.forEach(s=>{
+    const dash=s.mktWt*c;
+    slices+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${COLORS[s.name]||'#60A5FA'}" stroke-width="${sw}" stroke-dasharray="${dash} ${c-dash}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})" opacity=".9"/>`;
+    off+=dash;
+  });
+  const totalMkt=sectors.reduce((a,s)=>a+s.mktVal,0);
+  return `<svg width="180" height="180" viewBox="0 0 180 180">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0d1f3c" stroke-width="${sw}"/>
+    ${slices}
+    <text x="${cx}" y="${cy-8}" text-anchor="middle" fill="#94b8d8" font-size="9" font-family="Tajawal">القيمة السوقية</text>
+    <text x="${cx}" y="${cy+8}" text-anchor="middle" fill="white" font-size="13" font-weight="700" font-family="Tajawal">${fmt(totalMkt,0)}</text>
+    <text x="${cx}" y="${cy+22}" text-anchor="middle" fill="#94b8d8" font-size="8" font-family="Tajawal">ر.س</text>
+  </svg>`;
+}
+
+// ── OVERVIEW ───────────────────────────────────────────────────────────────
+function renderOverview(d){
+  const mc=(d.totalMkt-d.totalCost)/d.totalCost;
+  const pc=(d.portfMkt-d.portfCost)/d.portfCost;
+  const kpis=[
+    ['تكلفة الأسهم',fmt(d.totalCost,0),'💼','#60A5FA','ر.س'],
+    ['القيمة السوقية',fmt(d.totalMkt,0),'📈',pctC(mc),'للأسهم فقط'],
+    ['التكلفة المستثمرة',fmt(ACTUAL_COST,0),'🏦','#A78BFA','ر.س'],
+    ['النقد المتاح',fmt(CASH,2),'💵','#34D399','ر.س'],
+    ['نمو رأس المال',pct(d.growthCost),'🌱',pctC(d.growthCost),'بالتكلفة'],
+    ['نمو رأس المال',pct(d.growthMkt),'🚀',pctC(d.growthMkt),'بالسوق'],
+  ];
+  const kpiPairs=[[kpis[0],kpis[1]],[kpis[2],kpis[3]],[kpis[4],kpis[5]]];
+  const kpiHTML=kpiPairs.map(([a,b])=>`
+    <div class="kpi-row">
+      ${[a,b].map(([lbl,val,ico,col,sub])=>`
+        <div class="kpi-card" style="background:linear-gradient(135deg,${col}18,${col}08);border:1.5px solid ${col}33">
+          <div class="flex between center">
+            <span style="font-size:11px;color:var(--sub)">${lbl}</span>
+            <span style="font-size:18px">${ico}</span>
+          </div>
+          <div style="font-size:18px;font-weight:900;color:${col};margin-top:6px;direction:ltr">${val}</div>
+          <div style="color:var(--mute);font-size:10px;margin-top:3px">${sub}</div>
+        </div>`).join('')}
+    </div>`).join('');
+
+  const legend=d.sectors.map(s=>`
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${COLORS[s.name]}"></div>
+      ${s.name} ${(s.mktWt*100).toFixed(0)}%
+    </div>`).join('');
+
+  document.getElementById('tab-overview').innerHTML=`
+    <div class="card-hero">
+      <div style="color:var(--sub);font-size:12px;margin-bottom:4px">القيمة السوقية الحالية</div>
+      <div style="font-size:36px;font-weight:900;direction:ltr;letter-spacing:-1px">${fmt(d.portfMkt,0)}</div>
+      <div style="color:var(--sub);font-size:12px;margin-bottom:14px">ريال سعودي</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${[[pc,'المحفظة'],[d.growthMkt,'رأس المال']].map(([v,l])=>`
+          <div style="background:${pctBg(v)};border:1px solid ${pctC(v)}44;border-radius:10px;padding:6px 14px">
+            <span style="color:${pctC(v)};font-size:15px;font-weight:900;direction:ltr">${pct(v)}</span>
+            <span style="color:var(--mute);font-size:10px;margin-right:5px">${l}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    ${kpiHTML}
+    <div class="card" style="margin-bottom:20px">
+      <div class="section-title">🥧 توزيع المحفظة حسب القطاع</div>
+      <div id="donut-wrap">${donutSVG(d.sectors)}</div>
+      <div class="legend">${legend}</div>
+    </div>`;
+}
+
+// ── STOCKS ─────────────────────────────────────────────────────────────────
+function renderStocks(d){
+  const sectorList=['الكل',...new Set(STOCKS_META.map(s=>s.sector))];
+  const maxCh=Math.max(...d.stocks.map(s=>Math.abs(s.change)));
+  const sorted=[...d.stocks]
+    .filter(s=>currentFilter==='الكل'||s.sector===currentFilter)
+    .sort((a,b)=>currentSort==='change'?a.change-b.change:currentSort==='mktVal'?b.mktVal-a.mktVal:a.rec-b.rec);
+
+  const sortBtns=[['change','الأداء'],['mktVal','القيمة'],['rec','التوصية']]
+    .map(([k,l])=>`<button class="sort-btn ${currentSort===k?'active':''}" onclick="setSort('${k}')">${l}</button>`).join('');
+
+  const filterBtns=sectorList.map(s=>{
+    const c=COLORS[s]||'#2E75B6';
+    const active=currentFilter===s;
+    return `<button class="filter-btn" onclick="setFilter('${s}')"
+      style="background:${active?c+'33':'#0f2644'};color:${active?c:'var(--mute)'};border-color:${active?c+'55':'transparent'}">${s}</button>`;
+  }).join('');
+
+  const cards=sorted.map(s=>{
+    const c=COLORS[s.sector]||'#60A5FA';
+    const isOpen=openStocks.has(s.sym);
+    const barW=Math.min(Math.abs(s.change)/maxCh,1)*100;
+    const details=isOpen?`
+      <div class="stock-details">
+        ${[['عدد الأسهم',fmt(s.shares,0)],['متوسط التكلفة',fmt(s.avgCost)+' ر.س'],
+           ['التكلفة الإجمالية',fmt(s.totalCost,0)+' ر.س'],['القيمة السوقية',fmt(s.mktVal,0)+' ر.س'],
+           ['الوزن بالتكلفة',(s.costWt*100).toFixed(1)+'%'],['الوزن بالسوق',(s.mktWt*100).toFixed(1)+'%'],
+           ['درجة التوصية',s.rec.toFixed(1)],['ترتيب الأداء',`${s.priceRank}/${STOCKS_META.length}`]]
+          .map(([l,v])=>`<div class="detail-item"><div class="detail-label">${l}</div><div class="detail-val">${v}</div></div>`).join('')}
+      </div>`:''  ;
+    return `
+      <div class="stock-card ${isOpen?'open':''}" onclick="toggleStock('${s.sym}')">
+        <div class="stock-top">
+          <div style="display:flex;align-items:center">
+            <div class="stock-icon" style="background:${c}22;border:1.5px solid ${c}55;color:${c}">${s.sym}</div>
+            <div class="stock-info">
+              <div class="stock-name">${s.name}</div>
+              <div class="stock-sector">${s.sector}</div>
+            </div>
+          </div>
+          <div style="text-align:left">
+            <div class="stock-price" style="color:var(--text)">${fmt(s.price)}</div>
+            <div class="change-badge" style="color:${pctC(s.change)};background:${s.change>=0?'#0d2e1a':'#2e0d0d'}">${pct(s.change)}</div>
+          </div>
+        </div>
+        <div class="mini-bar"><div class="mini-bar-fill" style="width:${barW}%;background:${pctC(s.change)}"></div></div>
+        ${details}
+      </div>`;
+  }).join('');
+
+  document.getElementById('tab-stocks').innerHTML=`
+    <div class="sort-row">${sortBtns}</div>
+    <div class="filter-scroll"><div class="filter-row">${filterBtns}</div></div>
+    ${cards}`;
+}
+
+// ── SECTORS ────────────────────────────────────────────────────────────────
+function renderSectors(d){
+  const sorted=[...d.sectors].sort((a,b)=>a.pl-b.pl);
+  const maxPl=Math.max(...sorted.map(s=>Math.abs(s.pl)));
+  const bars=sorted.map(s=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="color:var(--sub);font-size:11px">${s.name}</span>
+        <span style="color:${pctC(s.pl)};font-size:11px;font-weight:700;direction:ltr">${pct(s.pl)}</span>
+      </div>
+      <div style="height:6px;background:#0a1829;border-radius:3px;overflow:hidden;position:relative">
+        <div style="position:absolute;${s.pl>=0?'right':'left'}:50%;width:${Math.abs(s.pl)/maxPl*50}%;height:100%;background:${pctC(s.pl)};border-radius:3px"></div>
+        <div style="position:absolute;left:50%;width:1px;height:100%;background:var(--blue)"></div>
+      </div>
+    </div>`).join('');
+
+  const cards=[...d.sectors].sort((a,b)=>b.mktWt-a.mktWt).map(s=>`
+    <div class="sector-card" style="border:1px solid ${COLORS[s.name]||'#60A5FA'}33">
+      <div class="sector-top">
+        <div style="display:flex;align-items:center">
+          <div class="sector-dot" style="background:${COLORS[s.name]||'#60A5FA'}"></div>
+          <span style="font-size:14px;font-weight:700;color:#c8daf0">${s.name}</span>
+        </div>
+        <span style="color:${pctC(s.pl)};font-size:13px;font-weight:800;background:${s.pl>=0?'#0d2e1a':'#2e0d0d'};border-radius:7px;padding:2px 10px;direction:ltr">${pct(s.pl)}</span>
+      </div>
+      <div class="sector-sub">
+        ${[['القيمة السوقية',fmt(s.mktVal,0)+' ر.س'],['الوزن',(s.mktWt*100).toFixed(1)+'%'],['التكلفة',fmt(s.totalCost,0)+' ر.س']]
+          .map(([l,v])=>`<div class="sector-sub-item"><div class="sub-lbl">${l}</div><div class="sub-val">${v}</div></div>`).join('')}
+      </div>
+      <div class="mini-bar" style="margin-top:8px"><div class="mini-bar-fill" style="width:${Math.min(s.mktWt/0.4,1)*100}%;background:${COLORS[s.name]||'#60A5FA'}"></div></div>
+    </div>`).join('');
+
+  const mc=(d.totalMkt-d.totalCost)/d.totalCost;
+  document.getElementById('tab-sectors').innerHTML=`
+    <div class="card flex" style="gap:0">
+      <div style="flex:1;text-align:center">
+        <div style="color:var(--mute);font-size:10px">عدد القطاعات</div>
+        <div style="font-size:30px;font-weight:900">${d.sectors.length}</div>
+      </div>
+      <div style="width:1px;background:rgba(46,117,182,.3);margin:0 12px"></div>
+      <div style="flex:2">
+        <div style="color:var(--mute);font-size:10px;margin-bottom:4px">الأداء الإجمالي</div>
+        <div style="font-size:22px;font-weight:800;direction:ltr;color:${pctC(mc)}">${pct(mc)}</div>
+        <div style="color:var(--mute);font-size:10px">${mc>=0?'ربح':'خسارة'} ${fmt(Math.abs(d.totalMkt-d.totalCost),0)} ر.س</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="section-title">📊 الربح / الخسارة بالقطاع</div>
+      ${bars}
+    </div>
+    ${cards}`;
+}
+
+// ── RANKINGS ───────────────────────────────────────────────────────────────
+function renderRankings(d){
+  const sorted=[...d.stocks].sort((a,b)=>b.rec-a.rec);
+  const medals=['🥇','🥈','🥉'];
+  const cards=sorted.map((s,i)=>{
+    const tier=i<5?'green':i<11?'amber':'red';
+    const tc=tier==='green'?'#4ADE80':tier==='amber'?'#FBBF24':'#F87171';
+    const tb=tier==='green'?'#0d2e1a':tier==='amber'?'#2e1f0a':'#2e0d0d';
+    return `
+      <div class="rank-card">
+        <div class="rank-num" style="font-size:${i<3?22:13}px;color:${tc};font-weight:700">${i<3?medals[i]:i+1}</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:700;color:var(--text)">${s.name}</div>
+          <div style="font-size:11px;color:var(--mute)">${s.sector}</div>
+        </div>
+        <div style="text-align:left">
+          <div style="color:${pctC(s.change)};font-size:12px;font-weight:700;direction:ltr">${pct(s.change)}</div>
+          <div class="rank-score" style="background:${tb};color:${tc};margin-top:3px">${s.rec.toFixed(1)}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('tab-rankings').innerHTML=`
+    <div class="card" style="background:linear-gradient(135deg,#1a1a3e,#0a1829);border-color:rgba(167,139,250,.2);margin-bottom:14px">
+      <div style="font-size:12px;color:#c8daf0;line-height:1.65">
+        🧮 <strong>منهجية التوصية:</strong> تجمع بين ترتيب التغيّر في السعر (40%) والوزن بالتكلفة (60%).
+        الدرجة الأعلى = أولوية زيادة المركز.
+      </div>
+    </div>
+    ${cards}`;
+}
+
+// ══ EVENTS ═════════════════════════════════════════════════════════════════
+function switchTab(tab, btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('content').scrollTop=0;
+  currentTab=tab;
+}
+function toggleStock(sym){
+  openStocks.has(sym)?openStocks.delete(sym):openStocks.add(sym);
+  renderStocks(calc());
+}
+function setSort(s){currentSort=s;renderStocks(calc())}
+function setFilter(f){currentFilter=f;renderStocks(calc())}
+
+// ══ INIT ═══════════════════════════════════════════════════════════════════
+async function init(doFetch=true){
+  renderAll();
+  if(doFetch && apiKey){
+    loading=true; setBadge('loading');
+    try{
+      const p=await fetchPrices();
+      if(p){prices={...prices,...p};}
+      const now=new Date();
+      setBadge('live',`محدّث ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`);
+    }catch(e){
+      setBadge('err');
+      const eb=document.getElementById('error-bar');
+      eb.textContent=`⚠️ ${e.message} — يتم عرض آخر بيانات متاحة`;
+      eb.style.display='block';
+    }finally{loading=false;renderAll();}
+  }else if(!apiKey){
+    setBadge('err','لا يوجد مفتاح API');
+  }
+}
+
+// ══ STARTUP ═════════════════════════════════════════════════════════════════
+if(apiKey){
+  document.getElementById('app').style.display='flex';
+  init();
+}else{
+  document.getElementById('setup-screen').classList.add('show');
+}
+
+// PWA service worker (for offline)
+if('serviceWorker' in navigator){
+  const sw=`self.addEventListener('install',e=>self.skipWaiting());
+  self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>new Response('offline'))));`;
+  const blob=new Blob([sw],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+</script>
+</body>
+</html>
